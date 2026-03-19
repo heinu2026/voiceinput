@@ -1,0 +1,15 @@
+# VoiceInput 核心依赖 (精简版)
+
+# 语音识别
+faster-whisper>=1.0.0
+
+# 音频录制
+sounddevice>=0.4.6
+numpy>=1.24.0
+
+# 键盘控制
+pyautogui>=0.9.54
+pyperclip>=1.8.2
+
+# macOS/Windows 全局热键
+keyboard>=0.13.5

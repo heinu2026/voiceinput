@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+
+# 模型文件
+models/
+*.bin
+*.onnx
+
+# 临时文件
+*.wav
+*.tmp
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp
