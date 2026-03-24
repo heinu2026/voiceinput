@@ -74,8 +74,10 @@ def load_models():
     logger.info(f"✅ faster-whisper 加载完成")
 
     logger.info(f"🔄 加载 Silero VAD...")
-    from silero_vad import get_vad_model, get_speech_timestamps
-    _vad_model = get_vad_model(model_size="small", device=device)
+    from silero_vad import load_silero_vad, get_speech_timestamps
+    _vad_model = load_silero_vad()
+    if device == "cuda":
+        _vad_model = _vad_model.cuda()
     logger.info(f"✅ Silero VAD 加载完成")
 
 
@@ -87,14 +89,16 @@ def vad_probability(audio_chunk: np.ndarray, sample_rate: int = 16000) -> float:
     # Silero VAD 需要 float32，范围 [-1, 1]
     audio_float = audio_chunk.astype(np.float32) / 32768.0
 
-    # 每个 chunk 太短，VAD 需要一定长度
-    # 这里我们用概率模型直接预测
     try:
         with torch.no_grad():
             audio_tensor = torch.from_numpy(audio_float).float()
-            if len(audio_tensor) < 1536:  # 最少 96ms
-                # 填充到最小长度
-                audio_tensor = torch.nn.functional.pad(audio_tensor, (1536 - len(audio_tensor), 0))
+            # VAD model expects exactly 512 samples at 16kHz (32ms)
+            if len(audio_tensor) > 512:
+                # Take the last 512 samples
+                audio_tensor = audio_tensor[-512:]
+            elif len(audio_tensor) < 512:
+                # Pad to 512 if shorter
+                audio_tensor = torch.nn.functional.pad(audio_tensor, (512 - len(audio_tensor), 0))
             audio_tensor = audio_tensor.unsqueeze(0)
             # VAD model expects [batch, samples]
             speech_prob = _vad_model(audio_tensor, VAD_SAMPLE_RATE).item()
@@ -129,7 +133,7 @@ def transcribe_audio(audio_np: np.ndarray) -> str:
         return ""
 
 
-async def handle_websocket(websocket, path):
+async def handle_websocket(websocket, path=None):
     """处理 WebSocket 连接"""
     client_id = id(websocket)
     logger.info(f"🔌 客户端 {client_id} 连接 (path={path})")
